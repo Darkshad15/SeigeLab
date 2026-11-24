@@ -22,8 +22,9 @@ void Game::Run()
 		// Setup the back buffer for drawing (clear color and depth buffers)
 		ClearBackground(BLACK);
 
-		// draw some text using the default font
-		DrawText("Hello Raylib", 200, 200, 20, WHITE);
+		BeginMode3D(orbit.getCamera3D());
+		DrawGrid(20, 1.0f);
+		EndMode3D();
 
 		// end the frame and get ready for the next one  (display frame, poll input, etc...)
 		EndDrawing();

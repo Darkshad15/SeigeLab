@@ -1,0 +1,13 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\pch.cpp",
+        "ProvidedModule": "",
+        "Includes": [
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\pch.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\framework.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}
