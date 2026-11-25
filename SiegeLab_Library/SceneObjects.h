@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+
 class SceneObjects
 {
 private:
@@ -9,7 +10,7 @@ private:
 public:
     void CreateEntity(); // argument constructeur 
     
-    void getID(int id);
+    void get(int id);
     
     void flushRemovals();
     

@@ -1,9 +1,8 @@
 ﻿#pragma once
+#include <cstdint>
 
-class EntityID
-{
-private :
 
-public: 
-    
+struct EntityId {
+    int slot;
+    int generation;
 };
