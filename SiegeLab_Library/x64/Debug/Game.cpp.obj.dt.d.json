@@ -6,13 +6,16 @@
         "Includes": [
             "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\pch.h",
             "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\framework.h",
-            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\game.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\inputcontroller.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\cameramanager.h",
             "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\packages\\raylib.6.2.0\\build\\native\\include\\raylib.h",
             "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\stdarg.h",
             "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\vcruntime.h",
             "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\sal.h",
             "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\concurrencysal.h",
-            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\vadefs.h"
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\vadefs.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\icameracontroller.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\game.h"
         ],
         "ImportedModules": [],
         "ImportedHeaderUnits": []

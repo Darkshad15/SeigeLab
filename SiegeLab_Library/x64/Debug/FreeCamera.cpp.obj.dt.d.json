@@ -1,0 +1,24 @@
+{
+    "Version": "1.2",
+    "Data": {
+        "Source": "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\freecamera.cpp",
+        "ProvidedModule": "",
+        "Includes": [
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\freecamera.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\icameracontroller.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\packages\\raylib.6.2.0\\build\\native\\include\\raylib.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\stdarg.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\vcruntime.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\sal.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\concurrencysal.h",
+            "c:\\program files\\microsoft visual studio\\18\\community\\vc\\tools\\msvc\\14.51.36231\\include\\vadefs.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\siegelab_library\\inputcontroller.h",
+            "c:\\users\\nreux-naudeix\\source\\repos\\seigelab\\packages\\raylib.6.2.0\\build\\native\\include\\raymath.h",
+            "c:\\program files (x86)\\windows kits\\10\\include\\10.0.28000.0\\ucrt\\math.h",
+            "c:\\program files (x86)\\windows kits\\10\\include\\10.0.28000.0\\ucrt\\corecrt_math.h",
+            "c:\\program files (x86)\\windows kits\\10\\include\\10.0.28000.0\\ucrt\\corecrt.h"
+        ],
+        "ImportedModules": [],
+        "ImportedHeaderUnits": []
+    }
+}
