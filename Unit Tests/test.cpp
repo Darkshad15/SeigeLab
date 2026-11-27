@@ -1,141 +1,126 @@
-// Tests P01-P05 de la spécification (suite "Pool").
-#include "pch.h"          // doit rester en premier (précompiled header du projet)
-
+#include "pch.h"          // doit rester en premier
+#include "SceneObjects.h"
 
 namespace
 {
-    // create() de votre pool n'a pas d'arguments : on crée, puis on écrit la valeur.
-    // (T = int, donc new int() donne 0 avant l'écriture.)
-    template <std::size_t N>
-    EntityId createWith(ObjectPool<int, N>& pool, int value)
+    int g_registeredColliders = 0;   // simule le registre de colliders
+    int g_constructed = 0;
+    int g_destroyed   = 0;
+
+    struct Player : GameEntity
     {
-        EntityId id = pool.create();
-        if (int* p = pool.get(id))
-            *p = value;
-        return id;
-    }
+        int hp;
+        bool registered = false;
+        explicit Player(int h = 100) : hp(h) { ++g_constructed; registered = true; ++g_registeredColliders; }
+        ~Player() override { ++g_destroyed; }
+        void draw() override {}
+        void unregisterColliders() override
+        {
+            if (registered) { registered = false; --g_registeredColliders; }
+        }
+    };
+    struct Enemy : GameEntity { void draw() override {} };
+    struct AbstractEntity : GameEntity {};          // draw() non implémentée
+    struct Unrelated {};
 
-    bool sameId(EntityId a, EntityId b) { return a.slot == b.slot && a.generation == b.generation; }
+    void resetCounters() { g_registeredColliders = g_constructed = g_destroyed = 0; }
 }
 
-// P01 · Pool.CapacityLimit
-TEST(Pool, CapacityLimit)
+// Concepts : cas positifs et négatifs
+static_assert(ConcreteEntity<Player>);
+static_assert(ConcreteEntity<Player, int>);
+static_assert(ConcreteEntity<Enemy>);
+static_assert(!ConcreteEntity<AbstractEntity>);
+static_assert(!ConcreteEntity<Unrelated>);
+static_assert(!ConcreteEntity<Player, int, int>);   // pas constructible avec ces arguments
+
+TEST(SceneObjects, GO01_CreateEntityReturnsRightDerivedType)
 {
-    ObjectPool<int, 3> pool;
+    resetCounters();
+    SceneObjects scene;
+    EntityId id = scene.createEntity<Player>(75);
 
-    const EntityId a = createWith(pool, 10);
-    const EntityId b = createWith(pool, 20);
-    const EntityId c = createWith(pool, 30);
-    const EntityId d = createWith(pool, 40);   // pool plein : doit échouer
-
-    int* test = pool.get(a);
-    // trois ids valides pour 10/20/30
-    ASSERT_NE(pool.get(a), nullptr);
-    ASSERT_NE(pool.get(b), nullptr);
-    ASSERT_NE(pool.get(c), nullptr);
-    EXPECT_EQ(*pool.get(a), 10);
-    EXPECT_EQ(*pool.get(b), 20);
-    EXPECT_EQ(*pool.get(c), 30);
-
-    // la création de 40 échoue
-    EXPECT_EQ(d.slot, -1);
-    EXPECT_EQ(pool.get(d), nullptr);
-
-    // valeurs d'origine inchangées par la tentative ratée (relues après)
-    EXPECT_EQ(*pool.get(a), 10);
-    EXPECT_EQ(*pool.get(b), 20);
-    EXPECT_EQ(*pool.get(c), 30);
-
-    // 3 objets vivants
-    int live = 0;
-    for (EntityId id : {a, b, c, d})
-        if (pool.get(id) != nullptr) ++live;
-    EXPECT_EQ(live, 3);
-}
-
-// P02 · Pool.RecycledSlotChangesGeneration
-TEST(Pool, RecycledSlotChangesGeneration)
-{
-    ObjectPool<int, 1> pool;
-
-    const EntityId a = createWith(pool, 7);
-    ASSERT_EQ(a.slot, 0);
-    const int g = a.generation;
-
-    ASSERT_TRUE(pool.destroy(a));
-    const EntityId b = createWith(pool, 42);
-
-    EXPECT_EQ(b.slot, 0);                // même slot
-    EXPECT_NE(b.generation, g);          // génération différente
-    EXPECT_EQ(b.generation, g + 1);      // ici : g + 1
-    EXPECT_FALSE(sameId(a, b));          // ids différents
-}
-
-// P03 · Pool.StaleHandleRejected
-TEST(Pool, StaleHandleRejected)
-{
-    ObjectPool<int, 1> pool;
-
-    const EntityId idA = createWith(pool, 7);
-    ASSERT_TRUE(pool.destroy(idA));
-    const EntityId idB = createWith(pool, 42);
-
-    EXPECT_EQ(pool.get(idA), nullptr);   // l'ancien handle ne renvoie rien
-
-    int* b = pool.get(idB);
-    ASSERT_NE(b, nullptr);
-    EXPECT_EQ(*b, 42);
-    EXPECT_NE(*b, 7);                    // jamais l'ancienne valeur
-}
-
-// P04 · Pool.LiveAddressStable
-TEST(Pool, LiveAddressStable)
-{
-    ObjectPool<int, 3> pool;
-
-    const EntityId a = createWith(pool, 10);
-    int* const p = pool.get(a);
+    GameEntity* e = scene.get(id);
+    ASSERT_NE(e, nullptr);
+    auto* p = dynamic_cast<Player*>(e);
     ASSERT_NE(p, nullptr);
-
-    (void)createWith(pool, 20);
-    (void)createWith(pool, 30);
-
-    int* const after = pool.get(a);
-    EXPECT_EQ(after, p);                 // exactement la même adresse
-    ASSERT_NE(after, nullptr);
-    EXPECT_EQ(*after, 10);               // et la même valeur
+    EXPECT_EQ(p->hp, 75);
+    EXPECT_EQ(dynamic_cast<Enemy*>(e), nullptr);
 }
 
-// P05 · Pool.ClearInvalidatesHandles
-TEST(Pool, ClearInvalidatesHandles)
+TEST(SceneObjects, GO01_FullSceneReturnsInvalidId)
 {
-    ObjectPool<int, 2> pool;
+    SceneObjects scene;
+    for (std::size_t i = 0; i < SceneObjects::Capacity; ++i)
+        EXPECT_GE(scene.createEntity<Enemy>().slot, 0);
+    EXPECT_EQ(scene.createEntity<Enemy>().slot, -1);
+}
 
-    const EntityId a = createWith(pool, 10);
-    const EntityId b = createWith(pool, 20);
-    ASSERT_NE(pool.get(a), nullptr);
-    ASSERT_NE(pool.get(b), nullptr);
+TEST(SceneObjects, GO05_FlushDestroysOnceAndInvalidatesId)
+{
+    resetCounters();
+    SceneObjects scene;
+    EntityId id = scene.createEntity<Player>();
 
-    pool.clear();
+    scene.markForRemoval(id);
+    scene.markForRemoval(id);                  // marqué deux fois
+    EXPECT_NE(scene.get(id), nullptr);         // rien n'est détruit avant flush
+    scene.flushRemovals();
 
-    // aucun ancien id n'est valide
-    EXPECT_EQ(pool.get(a), nullptr);
-    EXPECT_EQ(pool.get(b), nullptr);
+    EXPECT_EQ(scene.get(id), nullptr);
+    EXPECT_EQ(g_destroyed, 1);                 // une seule destruction
+    EXPECT_EQ(scene.aliveCount(), 0u);
+}
 
-    // C est créé avec succès et vaut 30
-    const EntityId c = createWith(pool, 30);
-    ASSERT_NE(c.slot, -1);
-    ASSERT_NE(pool.get(c), nullptr);
-    EXPECT_EQ(*pool.get(c), 30);
+TEST(SceneObjects, GO05_NoLeakAfterMixedUse)
+{
+    resetCounters();
+    {
+        SceneObjects scene;
+        EntityId a = scene.createEntity<Player>();
+        (void)scene.createEntity<Player>();
+        scene.markForRemoval(a);
+        scene.flushRemovals();
+        (void)scene.createEntity<Player>();
+        scene.clear();
+        (void)scene.createEntity<Player>();
+    }                                          // destructeur de la scène
+    EXPECT_EQ(g_constructed, g_destroyed);
+}
 
-    // les anciens ids restent invalides même après la nouvelle création
-    EXPECT_EQ(pool.get(a), nullptr);
-    EXPECT_EQ(pool.get(b), nullptr);
-    EXPECT_FALSE(sameId(c, a));
-    EXPECT_FALSE(sameId(c, b));
+TEST(SceneObjects, GO06_ColliderUnregisteredOnEveryDestructionPath)
+{
+    resetCounters();
+    {
+        SceneObjects scene;
+        EntityId a = scene.createEntity<Player>();
+        (void)scene.createEntity<Player>();
+        (void)scene.createEntity<Player>();
+        EXPECT_EQ(g_registeredColliders, 3);
 
-    // le pool était vide après clear() : C seul est vivant, il reste donc de la place pour 1 de plus
-    const EntityId d = createWith(pool, 40);
-    EXPECT_NE(d.slot, -1);
-    EXPECT_EQ(createWith(pool, 50).slot, -1);   // et pas plus que Capacity (2)
+        scene.markForRemoval(a);               // chemin 1 : flushRemovals
+        scene.flushRemovals();
+        EXPECT_EQ(g_registeredColliders, 2);
+
+        scene.clear();                         // chemin 2 : clear
+        EXPECT_EQ(g_registeredColliders, 0);
+
+        (void)scene.createEntity<Player>();
+        EXPECT_EQ(g_registeredColliders, 1);
+    }                                          // chemin 3 : destructeur
+    EXPECT_EQ(g_registeredColliders, 0);
+}
+
+TEST(SceneObjects, StaleIdNeverResolvesToNewEntity)
+{
+    SceneObjects scene;
+    EntityId old = scene.createEntity<Player>(1);
+    scene.markForRemoval(old);
+    scene.flushRemovals();
+
+    EntityId fresh = scene.createEntity<Player>(2);
+    EXPECT_EQ(fresh.slot, old.slot);           // même slot recyclé
+    EXPECT_EQ(scene.get(old), nullptr);        // mais l'ancien id est rejeté
+    ASSERT_NE(scene.get(fresh), nullptr);
+    EXPECT_EQ(static_cast<Player*>(scene.get(fresh))->hp, 2);
 }
