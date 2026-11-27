@@ -40,7 +40,7 @@ template <typename T, std::size_t Capacity>
 ObjectPool<T, Capacity>::ObjectPool()
 {
     m_freeNextIndexes.reserve(Capacity);
-    resetFreeList();
+    clear();
 }
 
 template <typename T, std::size_t Capacity>
@@ -52,29 +52,14 @@ ObjectPool<T, Capacity>::~ObjectPool()
 template <typename T, std::size_t Capacity>
 EntityId ObjectPool<T, Capacity>::create()
 {
-    EntityId id;
-    
-    
     if (m_freeNextIndexes.empty())
-    {
-        m_slots[m_nextFreeIndex].data = new T();
-        id.slot = m_nextFreeIndex ;
-        id.generation =  m_slots[m_nextFreeIndex].generation;
-        
-        
-        return id;
-    }
-    else
-    {
-        int index = m_freeNextIndexes.back();
-        m_freeNextIndexes.pop_back();
-        
-        m_slots[index].data = new T();
-        id.slot = index ;
-        id.generation =  m_slots[index].generation;
-        
-        return id;
-    }
+        return {-1, 0};                       
+
+    int index = m_freeNextIndexes.back();
+    m_freeNextIndexes.pop_back();
+
+    m_slots[index].data = new T();
+    return {index, m_slots[index].generation};
 }
 
 template <typename T, std::size_t Capacity>
@@ -84,7 +69,7 @@ T* ObjectPool<T, Capacity>::get(EntityId id)
         return nullptr;
     
     Slot &slot = m_slots[id.slot];
-    if (slot.generation != id.slot)
+    if (slot.generation != id.generation)
         return nullptr;
     
     return slot.data;
@@ -118,5 +103,7 @@ void ObjectPool<T, Capacity>::clear()
             m_slots[i].generation += 1;
         }
     }
-    resetFreeList();
+    m_freeNextIndexes.clear();
+    for (std::size_t i = 0; i < Capacity; i++)
+        m_freeNextIndexes.push_back(static_cast<int>(Capacity - 1 - i));
 }

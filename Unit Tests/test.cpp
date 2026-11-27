@@ -1,6 +1,6 @@
 // Tests P01-P05 de la spécification (suite "Pool").
 #include "pch.h"          // doit rester en premier (précompiled header du projet)
-#include "ObjectPool.h"
+
 
 namespace
 {
@@ -28,6 +28,7 @@ TEST(Pool, CapacityLimit)
     const EntityId c = createWith(pool, 30);
     const EntityId d = createWith(pool, 40);   // pool plein : doit échouer
 
+    int* test = pool.get(a);
     // trois ids valides pour 10/20/30
     ASSERT_NE(pool.get(a), nullptr);
     ASSERT_NE(pool.get(b), nullptr);
