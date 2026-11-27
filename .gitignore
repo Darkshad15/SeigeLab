@@ -1,0 +1,10 @@
+.vs/
+x64/
+[Dd]ebug/
+[Rr]elease/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.ipch

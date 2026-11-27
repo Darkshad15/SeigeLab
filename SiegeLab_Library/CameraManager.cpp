@@ -1,14 +1,14 @@
 #include "CameraManager.h"
-#include "FreeCamera.h"
+#include "OrbitalCamera.h"
 
-void CameraManager::update(InputController::InputSnapshot& inputs, float duration, Camera* camera)
+void CameraManager::update(InputController::InputSnapshot& inputs, float duration)
 {
-	m_currentCamera->update(inputs, duration, camera);
+	m_currentCamera->update(inputs, duration);
 }
 
 CameraManager::CameraManager()
 {
-	m_currentCamera = new FreeCamera();
+	m_currentCamera = new OrbitalCamera();
 }
 
 Camera3D CameraManager::getCamera3D()

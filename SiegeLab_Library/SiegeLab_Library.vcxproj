@@ -153,7 +153,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="FreeCamera.h" />
+    <ClInclude Include="OrbitalCamera.h" />
     <ClInclude Include="ICameraController.h" />
     <ClInclude Include="CameraManager.h" />
     <ClInclude Include="framework.h" />
@@ -163,7 +163,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CameraManager.cpp" />
-    <ClCompile Include="FreeCamera.cpp" />
+    <ClCompile Include="OrbitalCamera.cpp" />
     <ClCompile Include="Game.cpp" />
     <ClCompile Include="InputController.cpp" />
     <ClCompile Include="pch.cpp">

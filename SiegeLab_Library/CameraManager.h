@@ -8,7 +8,7 @@ class CameraManager {
 public:
 	Camera3D getCamera3D();
 
-	virtual void update(InputController::InputSnapshot& inputs,float duration, Camera* camera);
+	virtual void update(InputController::InputSnapshot& inputs,float duration);
 	CameraManager();
 
 private:

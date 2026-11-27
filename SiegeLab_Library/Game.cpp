@@ -11,7 +11,6 @@ void Game::Run()
 {
 	InputController inputController;
 	CameraManager cameraManager;
-	Camera camera;
 
 	// Tell the window to use vsync and work on high DPI displays
 	SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
@@ -25,7 +24,7 @@ void Game::Run()
 	while (!WindowShouldClose())		// run the loop until the user presses ESCAPE or presses the Close button on the window
 	{
 		InputController::InputSnapshot inputs = inputController.capture();
-		cameraManager.update(inputs, 0, &camera);
+		cameraManager.update(inputs, GetFrameTime());
 		// drawing
 		BeginDrawing();
 
