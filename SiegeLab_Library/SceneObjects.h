@@ -10,102 +10,60 @@
 #include "GameEntity.h"
 #include "ObjectPool.h"
 
-
+// T doit : dériver de GameEntity, être concrète, et être constructible avec Args.
 template <typename T, typename... Args>
-concept ConcreteEntity =
-    std::derived_from<T, GameEntity> &&
-    !std::is_abstract_v<T> &&
-    std::constructible_from<T, Args...>;
-
+concept ConcreteEntity = std::derived_from<T, GameEntity>
+                      && !std::is_abstract_v<T>
+                      && std::constructible_from<T, Args...>;
 
 class SceneObjects
 {
 public:
     static constexpr std::size_t Capacity = 256;
-    
+
     SceneObjects() = default;
-    ~SceneObjects() { clear();}
-    
-    SceneObjects(const SceneObjects&) = delete;
+    ~SceneObjects();
+
+    // La scène possède le pool : pas de copie.
+    SceneObjects(const SceneObjects&)            = delete;
     SceneObjects& operator=(const SceneObjects&) = delete;
 
+    // Crée une entité de type T. Retourne {-1, 0} si la scène est pleine.
     template <typename T, typename... Args>
         requires ConcreteEntity<T, Args...>
-    EntityId createEntity(Args&&... args)
-    {
-        EntityId id = m_pool.create();           
-        if (id.slot < 0)
-            return id;                          
+    EntityId createEntity(Args&&... args);
 
-        try
-        {
-            *m_pool.get(id) = std::make_unique<T>(std::forward<Args>(args)...);
-        }
-        catch (...)                             
-        {
-            m_pool.destroy(id);
-            throw;
-        }
+    GameEntity* get(EntityId id);              // nullptr si l'id est périmé ou invalide
 
-        m_aliveIds.push_back(id);
-        return id;
-    }
-    
-    GameEntity* get(EntityId id)
-    {
-        std::unique_ptr<GameEntity>* entry = m_pool.get(id);
-        return entry ? entry->get() : nullptr;
-    }
-    
-    void markForRemoval(EntityId id) { m_pendingRemovals.push_back(id); }
-    
-    void flushRemovals()
-    {
-        for (EntityId id : m_pendingRemovals)
-            removeNow(id);                       // un id marqué deux fois est ignoré (get() == nullptr)
-        m_pendingRemovals.clear();
-    }
-    
-    void drawAll()
-    {
-        for (EntityId id : m_aliveIds)
-            if (GameEntity* entity = get(id))
-                entity->draw();
-    }
-    
-    void clear()
-    {
-        for (EntityId id : m_aliveIds)
-            if (GameEntity* entity = get(id))
-                entity->unregisterColliders();
-        m_pool.clear();
-        m_aliveIds.clear();
-        m_pendingRemovals.clear();
-    }
+    void markForRemoval(EntityId id);          // suppression différée
+    void flushRemovals();                      // désenregistre puis détruit
+    void clear();
 
+    void        drawAll();                     // parcourt les entités vivantes
     std::size_t aliveCount() const { return m_aliveIds.size(); }
-    
-    
+
 private:
-    void removeNow(EntityId id)
-    {
-        GameEntity* entity = get(id);
-        if (entity == nullptr)
-            return;                              
+    using Pool = ObjectPool<std::unique_ptr<GameEntity>, Capacity>;
 
-        entity->unregisterColliders();           
-        m_pool.destroy(id);                      
+    void removeNow(EntityId id);
 
-        std::erase_if(m_aliveIds, [id](EntityId other)
-        {
-            return other.slot == id.slot && other.generation == id.generation;
-        });
-    }
-
-    ObjectPool<std::unique_ptr<GameEntity>, Capacity> m_pool;
-    std::vector<EntityId> m_aliveIds;
+    Pool                  m_pool;
+    std::vector<EntityId> m_aliveIds;          // remplace forEach : ids des entités vivantes
     std::vector<EntityId> m_pendingRemovals;
 };
 
+template <typename T, typename... Args>
+    requires ConcreteEntity<T, Args...>
+EntityId SceneObjects::createEntity(Args&&... args)
+{
+    if (m_aliveIds.size() >= Capacity)
+        return {-1, 0};                        // scène pleine
 
+    // On construit d'abord : si le constructeur lève, le pool n'a pas été touché.
+    auto entity = std::make_unique<T>(std::forward<Args>(args)...);
 
+    const EntityId id = m_pool.create();       // un slot libre existe (vérifié plus haut)
+    *m_pool.get(id) = std::move(entity);
+    m_aliveIds.push_back(id);
+    return id;
+}

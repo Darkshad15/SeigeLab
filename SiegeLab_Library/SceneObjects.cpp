@@ -1,1 +1,61 @@
 ﻿#include "SceneObjects.h"
+
+#include <algorithm>
+
+namespace
+{
+    bool sameId(EntityId a, EntityId b) { return a.slot == b.slot && a.generation == b.generation; }
+}
+
+SceneObjects::~SceneObjects()
+{
+    clear();
+}
+
+GameEntity* SceneObjects::get(EntityId id)
+{
+    auto* entity = m_pool.get(id);
+    return entity ? entity->get() : nullptr;
+}
+
+void SceneObjects::markForRemoval(EntityId id)
+{
+    m_pendingRemovals.push_back(id);
+}
+
+void SceneObjects::flushRemovals()
+{
+    for (EntityId id : m_pendingRemovals)
+        removeNow(id);                         // id marqué deux fois ou périmé : ignoré
+    m_pendingRemovals.clear();
+}
+
+void SceneObjects::removeNow(EntityId id)
+{
+    GameEntity* entity = get(id);
+    if (entity == nullptr)
+        return;
+
+    entity->unregisterColliders();             // 1) désenregistrer
+    m_pool.destroy(id);                        // 2) puis détruire
+
+    std::erase_if(m_aliveIds, [id](EntityId other) { return sameId(other, id); });
+}
+
+void SceneObjects::clear()
+{
+    for (EntityId id : m_aliveIds)
+        if (GameEntity* entity = get(id))
+            entity->unregisterColliders();     // avant toute destruction
+
+    m_pool.clear();
+    m_aliveIds.clear();
+    m_pendingRemovals.clear();
+}
+
+void SceneObjects::drawAll()
+{
+    for (EntityId id : m_aliveIds)
+        if (GameEntity* entity = get(id))
+            entity->draw();
+}

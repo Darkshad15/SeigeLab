@@ -19,7 +19,7 @@ private:
 	float m_radius = 17.32f;        
 	float m_yaw = 0.785f;           
 	float m_pitch = 0.615f;         
-	float m_rotationSpeed = 1.5f;   
+	float m_rotationSpeed = 1.5f;
 	
 	void reset() override;
 };

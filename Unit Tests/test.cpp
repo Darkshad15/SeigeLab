@@ -1,126 +1,143 @@
 #include "pch.h"          // doit rester en premier
-#include "SceneObjects.h"
+#include "Launcher.h"
+
+#include <cmath>
 
 namespace
 {
-    int g_registeredColliders = 0;   // simule le registre de colliders
-    int g_constructed = 0;
-    int g_destroyed   = 0;
+    using Snapshot = InputController::InputSnapshot;
 
-    struct Player : GameEntity
+    constexpr float kEps = 1e-5f;
+    float length(cyclone::Vector3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+    float rad(float deg)    { return deg * 3.14159265358979f / 180.f; }
+
+    Snapshot keys(bool a = false, bool d = false, bool w = false, bool s = false,
+                  bool q = false, bool e = false, bool k1 = false, bool k2 = false)
     {
-        int hp;
-        bool registered = false;
-        explicit Player(int h = 100) : hp(h) { ++g_constructed; registered = true; ++g_registeredColliders; }
-        ~Player() override { ++g_destroyed; }
-        void draw() override {}
-        void unregisterColliders() override
-        {
-            if (registered) { registered = false; --g_registeredColliders; }
-        }
-    };
-    struct Enemy : GameEntity { void draw() override {} };
-    struct AbstractEntity : GameEntity {};          // draw() non implémentée
-    struct Unrelated {};
-
-    void resetCounters() { g_registeredColliders = g_constructed = g_destroyed = 0; }
+        Snapshot sn;
+        sn.key_a = a; sn.key_d = d; sn.key_w = w; sn.key_s = s;
+        sn.key_q = q; sn.key_e = e; sn.key_1 = k1; sn.key_2 = k2;
+        return sn;
+    }
 }
 
-// Concepts : cas positifs et négatifs
-static_assert(ConcreteEntity<Player>);
-static_assert(ConcreteEntity<Player, int>);
-static_assert(ConcreteEntity<Enemy>);
-static_assert(!ConcreteEntity<AbstractEntity>);
-static_assert(!ConcreteEntity<Unrelated>);
-static_assert(!ConcreteEntity<Player, int, int>);   // pas constructible avec ces arguments
+// NB : noms provisoires, à aligner sur la spécification L01-L05.
 
-TEST(SceneObjects, GO01_CreateEntityReturnsRightDerivedType)
+TEST(Launcher, L01_DefaultAimPointsTowardPlusXAndUp)
 {
-    resetCounters();
-    SceneObjects scene;
-    EntityId id = scene.createEntity<Player>(75);
-
-    GameEntity* e = scene.get(id);
-    ASSERT_NE(e, nullptr);
-    auto* p = dynamic_cast<Player*>(e);
-    ASSERT_NE(p, nullptr);
-    EXPECT_EQ(p->hp, 75);
-    EXPECT_EQ(dynamic_cast<Enemy*>(e), nullptr);
+    Launcher l;
+    const cyclone::Vector3 d = l.shotSettings().direction;
+    EXPECT_GT(d.x, 0.f);
+    EXPECT_GT(d.y, 0.f);
+    EXPECT_NEAR(d.z, 0.f, kEps);
+    EXPECT_NEAR(d.x, std::cos(rad(l.pitchDegrees())), kEps);
+    EXPECT_NEAR(d.y, std::sin(rad(l.pitchDegrees())), kEps);
 }
 
-TEST(SceneObjects, GO01_FullSceneReturnsInvalidId)
+TEST(Launcher, L02_SignsOfYawAndPitch)
 {
-    SceneObjects scene;
-    for (std::size_t i = 0; i < SceneObjects::Capacity; ++i)
-        EXPECT_GE(scene.createEntity<Enemy>().slot, 0);
-    EXPECT_EQ(scene.createEntity<Enemy>().slot, -1);
+    Launcher l;
+    const cyclone::Vector3 before = l.shotSettings().direction;
+
+    l.aim(keys(false, true), 0.5f);                       // D
+    EXPECT_GT(l.shotSettings().direction.z, 0.f);         // → +Z
+
+    Launcher l2;
+    l2.aim(keys(true, false), 0.5f);                      // A
+    EXPECT_LT(l2.shotSettings().direction.z, 0.f);
+
+    Launcher l3;
+    l3.aim(keys(false, false, true), 0.5f);               // W
+    EXPECT_GT(l3.shotSettings().direction.y, before.y);
+
+    Launcher l4;
+    l4.aim(keys(false, false, false, true), 0.5f);        // S
+    EXPECT_LT(l4.shotSettings().direction.y, before.y);
 }
 
-TEST(SceneObjects, GO05_FlushDestroysOnceAndInvalidatesId)
+TEST(Launcher, L02_OpposedKeysCancelOut)
 {
-    resetCounters();
-    SceneObjects scene;
-    EntityId id = scene.createEntity<Player>();
-
-    scene.markForRemoval(id);
-    scene.markForRemoval(id);                  // marqué deux fois
-    EXPECT_NE(scene.get(id), nullptr);         // rien n'est détruit avant flush
-    scene.flushRemovals();
-
-    EXPECT_EQ(scene.get(id), nullptr);
-    EXPECT_EQ(g_destroyed, 1);                 // une seule destruction
-    EXPECT_EQ(scene.aliveCount(), 0u);
+    Launcher l;
+    l.aim(keys(true, true), 1.f);                         // A + D
+    EXPECT_FLOAT_EQ(l.yawDegrees(), 0.f);
 }
 
-TEST(SceneObjects, GO05_NoLeakAfterMixedUse)
+TEST(Launcher, L03_ClampsYawPitchSpeed)
 {
-    resetCounters();
+    Launcher l;
+    l.aim(keys(false, true), 100.f);
+    EXPECT_FLOAT_EQ(l.yawDegrees(), 30.f);
+    l.aim(keys(true, false), 100.f);
+    EXPECT_FLOAT_EQ(l.yawDegrees(), -30.f);
+
+    l.aim(keys(false, false, true), 100.f);
+    EXPECT_FLOAT_EQ(l.pitchDegrees(), 55.f);
+    l.aim(keys(false, false, false, true), 100.f);
+    EXPECT_FLOAT_EQ(l.pitchDegrees(), 5.f);
+
+    l.aim(keys(false, false, false, false, false, true), 100.f);   // E
+    EXPECT_FLOAT_EQ(l.speed(), 22.f);
+    l.aim(keys(false, false, false, false, true, false), 100.f);   // Q
+    EXPECT_FLOAT_EQ(l.speed(), 8.f);
+}
+
+TEST(Launcher, L04_DirectionNormalizedAndVelocityIsDirectionTimesSpeed)
+{
+    Launcher l;
+    for (int i = 0; i < 20; ++i)
     {
-        SceneObjects scene;
-        EntityId a = scene.createEntity<Player>();
-        (void)scene.createEntity<Player>();
-        scene.markForRemoval(a);
-        scene.flushRemovals();
-        (void)scene.createEntity<Player>();
-        scene.clear();
-        (void)scene.createEntity<Player>();
-    }                                          // destructeur de la scène
-    EXPECT_EQ(g_constructed, g_destroyed);
+        l.aim(keys(i % 3 == 0, i % 3 == 1, i % 2 == 0, i % 2 == 1, false, true), 0.1f);
+
+        const ShotSettings s = l.shotSettings();
+        EXPECT_NEAR(length(s.direction), 1.f, kEps);
+
+        const cyclone::Vector3 v = s.initialVelocity();
+        EXPECT_NEAR(v.x, s.direction.x * s.speed, kEps);
+        EXPECT_NEAR(v.y, s.direction.y * s.speed, kEps);
+        EXPECT_NEAR(v.z, s.direction.z * s.speed, kEps);
+        EXPECT_NEAR(length(v), s.speed, 1e-3f);
+    }
 }
 
-TEST(SceneObjects, GO06_ColliderUnregisteredOnEveryDestructionPath)
+TEST(Launcher, L05_DeterministicAndSelectsProjectileKind)
 {
-    resetCounters();
+    Launcher a, b;
+    for (int i = 0; i < 10; ++i)
     {
-        SceneObjects scene;
-        EntityId a = scene.createEntity<Player>();
-        (void)scene.createEntity<Player>();
-        (void)scene.createEntity<Player>();
-        EXPECT_EQ(g_registeredColliders, 3);
+        a.aim(keys(false, true, false, true), 0.05f);
+        b.aim(keys(false, true, false, true), 0.05f);
+    }
+    const ShotSettings sa = a.shotSettings(), sb = b.shotSettings();
+    EXPECT_EQ(sa.direction.x, sb.direction.x);            // exactement identiques
+    EXPECT_EQ(sa.direction.y, sb.direction.y);
+    EXPECT_EQ(sa.direction.z, sb.direction.z);
 
-        scene.markForRemoval(a);               // chemin 1 : flushRemovals
-        scene.flushRemovals();
-        EXPECT_EQ(g_registeredColliders, 2);
-
-        scene.clear();                         // chemin 2 : clear
-        EXPECT_EQ(g_registeredColliders, 0);
-
-        (void)scene.createEntity<Player>();
-        EXPECT_EQ(g_registeredColliders, 1);
-    }                                          // chemin 3 : destructeur
-    EXPECT_EQ(g_registeredColliders, 0);
+    EXPECT_EQ(a.shotSettings().projectileKind, ProjectileKind::Standard);
+    a.aim(keys(false, false, false, false, false, false, false, true), 0.f);   // touche 2
+    EXPECT_EQ(a.shotSettings().projectileKind, ProjectileKind::Heavy);
+    a.aim(Snapshot{}, 0.f);                               // aucune touche : le type reste
+    EXPECT_EQ(a.shotSettings().projectileKind, ProjectileKind::Heavy);
+    a.aim(keys(false, false, false, false, false, false, true, false), 0.f);   // touche 1
+    EXPECT_EQ(a.shotSettings().projectileKind, ProjectileKind::Standard);
 }
 
-TEST(SceneObjects, StaleIdNeverResolvesToNewEntity)
+TEST(Launcher, MouseInputDoesNotAffectAim)
 {
-    SceneObjects scene;
-    EntityId old = scene.createEntity<Player>(1);
-    scene.markForRemoval(old);
-    scene.flushRemovals();
+    Launcher a, b;
+    Snapshot moved;
+    moved.mouse_left  = true;
+    moved.mouse_delta = {120.f, -80.f};
+    a.aim(moved, 1.f);
+    b.aim(Snapshot{}, 1.f);
+    EXPECT_EQ(a.yawDegrees(), b.yawDegrees());
+    EXPECT_EQ(a.pitchDegrees(), b.pitchDegrees());
+    EXPECT_EQ(a.speed(), b.speed());
+}
 
-    EntityId fresh = scene.createEntity<Player>(2);
-    EXPECT_EQ(fresh.slot, old.slot);           // même slot recyclé
-    EXPECT_EQ(scene.get(old), nullptr);        // mais l'ancien id est rejeté
-    ASSERT_NE(scene.get(fresh), nullptr);
-    EXPECT_EQ(static_cast<Player*>(scene.get(fresh))->hp, 2);
+TEST(Launcher, OriginIsPassedThroughAndNotAffectedByAiming)
+{
+    Launcher l;
+    l.aim(keys(false, true), 0.3f);
+    const cyclone::Vector3 o = l.shotSettings().origin;
+    EXPECT_EQ(o.x, 1.f); EXPECT_EQ(o.y, 2.f); EXPECT_EQ(o.z, 3.f);
 }
