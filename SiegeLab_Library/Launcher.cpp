@@ -20,7 +20,7 @@ void Launcher::aim(const InputController::InputSnapshot& input, float dt)
         return (positive ? 1.f : 0.f) - (negative ? 1.f : 0.f);
     };
 
-    m_yaw   = std::clamp(m_yaw   + axis(input.key_q, input.key_d) * YawRate   * dt, YawMin,   YawMax);
+    m_yaw   = std::clamp(m_yaw   + axis(input.key_d, input.key_q) * YawRate   * dt, YawMin,   YawMax);
     m_pitch = std::clamp(m_pitch + axis(input.key_z, input.key_s) * PitchRate * dt, PitchMin, PitchMax);
     m_speed = std::clamp(m_speed + axis(input.key_a, input.key_e) * SpeedRate * dt, SpeedMin, SpeedMax);
 
