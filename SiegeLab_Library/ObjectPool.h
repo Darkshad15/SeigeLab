@@ -17,9 +17,7 @@ class ObjectPool{
     std::array<Slot, Capacity>  m_slots{};
     std::vector<int>            m_freeNextIndexes{};
     int                         m_nextFreeIndex = 0;
-    
-    void resetFreeList();
-    
+
 public:
     ObjectPool();
     ~ObjectPool();
@@ -29,11 +27,6 @@ public:
     bool destroy(EntityId id);
     void clear();
 };
-
-template <typename T, std::size_t Capacity>
-void ObjectPool<T, Capacity>::resetFreeList()
-{
-}
 
 
 template <typename T, std::size_t Capacity>

@@ -1,21 +1,28 @@
 #include "InputController.h"
 #include "raylib.h"
+#include "cyclone/core.h"
 
 
 InputController::InputSnapshot InputController::capture() {
 	InputSnapshot snapshot;
+
 	
-	for (int i = 0; i < 3; ++i)
+	for (int i = 0; i < E_Key::Count; ++i)
 		snapshot.keys[i] = IsKeyDown(raylibKeys[i]);
 	
-	snapshot.key_a = IsKeyDown(KEY_A);
-	snapshot.key_d = IsKeyDown(KEY_D);
-	snapshot.key_w = IsKeyDown(KEY_W);
-	snapshot.key_s = IsKeyDown(KEY_S);
-	snapshot.key_q = IsKeyDown(KEY_Q);
-	snapshot.key_e = IsKeyDown(KEY_E);
-	snapshot.key_1 = IsKeyDown(KEY_ONE);
-	snapshot.key_2 = IsKeyDown(KEY_TWO);
+	
+	snapshot.key_a = snapshot.keys[A];
+	snapshot.key_d = snapshot.keys[D];
+	snapshot.key_e = snapshot.keys[E];
+	snapshot.key_q = snapshot.keys[Q];
+	snapshot.key_s = snapshot.keys[S];
+	snapshot.key_z = snapshot.keys[Z];
+	snapshot.key_1 = snapshot.keys[KEY_1];
+	snapshot.key_2 = snapshot.keys[KEY_2];
+	snapshot.key_kp_add = snapshot.keys[KEY_KP_ADD];
+	snapshot.key_kp_sub = snapshot.keys[KEY_KP_SUBTRACT];
+	
+	
 	snapshot.mouse_left = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 	snapshot.mouse_delta = GetMouseDelta();
 	return snapshot;

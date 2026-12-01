@@ -153,7 +153,11 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="EntityID.h" />
+    <ClInclude Include="GameEntity.h" />
+    <ClInclude Include="HeavyProjectile.h" />
     <ClInclude Include="Launcher.h" />
+    <ClInclude Include="ObjectPool.h" />
     <ClInclude Include="OrbitalCamera.h" />
     <ClInclude Include="ICameraController.h" />
     <ClInclude Include="CameraManager.h" />
@@ -161,11 +165,17 @@
     <ClInclude Include="Game.h" />
     <ClInclude Include="InputController.h" />
     <ClInclude Include="pch.h" />
+    <ClInclude Include="PhysicsWorld.h" />
+    <ClInclude Include="Projectile.h" />
     <ClInclude Include="SceneObjects.h" />
     <ClInclude Include="ShotSettings.h" />
+    <ClInclude Include="StandardProjectile.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CameraManager.cpp" />
+    <ClCompile Include="EntityID.cpp" />
+    <ClCompile Include="GameEntity.cpp" />
+    <ClCompile Include="HeavyProjectile.cpp" />
     <ClCompile Include="Launcher.cpp" />
     <ClCompile Include="OrbitalCamera.cpp" />
     <ClCompile Include="Game.cpp" />
@@ -176,13 +186,42 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="PhysicsWorld.cpp" />
+    <ClCompile Include="Projectile.cpp" />
     <ClCompile Include="SceneObjects.cpp" />
     <ClCompile Include="ShotSettings.cpp" />
+    <ClCompile Include="StandardProjectile.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cyclone\Cyclone.vcxproj">
       <Project>{6023792b-c9c2-4fae-a3f2-6e68eb6d5b94}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="x64\Debug\CameraManager.obj" />
+    <Content Include="x64\Debug\Game.obj" />
+    <Content Include="x64\Debug\InputController.obj" />
+    <Content Include="x64\Debug\Launcher.obj" />
+    <Content Include="x64\Debug\OrbitalCamera.obj" />
+    <Content Include="x64\Debug\pch.obj" />
+    <Content Include="x64\Debug\SceneObjects.obj" />
+    <Content Include="x64\Debug\ShotSettings.obj" />
+    <Content Include="x64\Debug\SiegeLab_Library.Build.CppClean.log" />
+    <Content Include="x64\Debug\SiegeLab_Library.lib.recipe" />
+    <Content Include="x64\Debug\SiegeLab_Library.pch" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\CL.command.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\Cl.items.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\CL.read.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\CL.write.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\Lib-link.read.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\Lib-link.write.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\Lib.command.1.tlog" />
+    <Content Include="x64\Debug\SiegeLab_Library.tlog\SiegeLab_Library.lastbuildstate" />
+    <Content Include="x64\Debug\SiegeLab_Library.vcxproj.FileListAbsolute.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="x64\Debug\microsoft\STL\" />
+    <Folder Include="x64\Debug\SiegeLab_Library_MD.tlog\" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -6,7 +6,7 @@
 void OrbitalCamera::update(InputController::InputSnapshot& inputs, float duration)
 {
     if (inputs.key_a) m_yaw -= m_rotationSpeed * duration;
-    if (inputs.key_d) m_yaw += m_rotationSpeed * duration;
+    if (inputs.key_e) m_yaw += m_rotationSpeed * duration;
 
     if (inputs.mouse_left)
     {
