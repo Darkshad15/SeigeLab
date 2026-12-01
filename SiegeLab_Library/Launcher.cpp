@@ -22,7 +22,7 @@ void Launcher::aim(const InputController::InputSnapshot& input, float dt)
 
     m_yaw   = std::clamp(m_yaw   + axis(input.key_q, input.key_d) * YawRate   * dt, YawMin,   YawMax);
     m_pitch = std::clamp(m_pitch + axis(input.key_z, input.key_s) * PitchRate * dt, PitchMin, PitchMax);
-    m_speed = std::clamp(m_speed + axis(input.key_kp_add, input.key_kp_sub) * SpeedRate * dt, SpeedMin, SpeedMax);
+    m_speed = std::clamp(m_speed + axis(input.key_a, input.key_e) * SpeedRate * dt, SpeedMin, SpeedMax);
 
     if (input.key_1) m_kind = ProjectileKind::Standard;
     if (input.key_2) m_kind = ProjectileKind::Heavy;      // 1 et 2 ensemble : 2 l'emporte
@@ -35,10 +35,15 @@ ShotSettings Launcher::shotSettings() const
 
 
     ShotSettings s;
-    s.origin     = m_origin;
-    s.direction  = { std::cos(pitch) * std::cos(yaw),
-                     std::sin(pitch),
-                     std::cos(pitch) * std::sin(yaw) };
+    s.direction = { std::cos(pitch) * std::cos(yaw),
+                    std::sin(pitch),
+                    std::cos(pitch) * std::sin(yaw) };
+
+    // Le boulet sort de la bouche du canon, pas du pivot.
+    s.origin = { m_origin.x + s.direction.x * BarrelLength,
+                 m_origin.y + s.direction.y * BarrelLength,
+                 m_origin.z + s.direction.z * BarrelLength };
+
     s.speed          = m_speed;
     s.projectileKind = m_kind;
     return s;

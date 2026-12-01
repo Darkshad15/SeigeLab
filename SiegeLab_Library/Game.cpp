@@ -5,17 +5,18 @@
 #include "Launcher.h"
 #include "PhysicsWorld.h"
 #include "SceneObjects.h"
+#include "LevelBuilder.h"
+#include "TrajectoryPredictor.h"
 #include "StandardProjectile.h"
 #include "HeavyProjectile.h"
 
 #include "Game.h"
 #include "raylib.h"
-#include "raymath.h"
 
 namespace
 {
-    constexpr float   BarrelLength   = 2.f;
-    const     Vector3 LauncherOrigin = { 0.f, 0.4f, 0.f };
+    constexpr float   PhysicsTimeStep  = 1.f / 60.f;
+    const     Vector3 LauncherOrigin   = { -8.f, 0.4f, 0.f };   // en -X, face au pilier
 
     EntityId createProjectile(SceneObjects& scene, ProjectileKind kind)
     {
@@ -38,10 +39,15 @@ namespace
     void drawLauncher(const Launcher& launcher)
     {
         const ShotSettings shot = launcher.shotSettings();
-        const Vector3 barrelEnd = Vector3Add(shot.origin, Vector3Scale(shot.direction, BarrelLength));
+        DrawSphere(LauncherOrigin, 0.4f, DARKGRAY);
+        DrawCylinderEx(LauncherOrigin, shot.origin, 0.2f, 0.2f, 12, GRAY);
+    }
 
-        DrawSphere(shot.origin, 0.4f, DARKGRAY);
-        DrawCylinderEx(shot.origin, barrelEnd, 0.2f, 0.2f, 12, GRAY);
+    void drawTrajectory(const TrajectoryPredictor& predictor, const Launcher& launcher)
+    {
+        const std::vector<::Vector3> path = predictor.predictUntilFirstContact(launcher.shotSettings());
+        for (std::size_t i = 1; i < path.size(); ++i)
+            DrawLine3D(path[i - 1], path[i], PURPLE);
     }
 
     void drawHud(const Launcher& launcher)
@@ -55,14 +61,19 @@ namespace
 
 void Game::Run()
 {
-    InputController inputController;
-    CameraManager   cameraManager;
-    Launcher        launcher(LauncherOrigin);
-    PhysicsWorld    world;          // déclaré AVANT la scène : détruit APRÈS elle
-    SceneObjects    scene;          // son destructeur désenregistre auprès du monde
+    InputController     inputController;
+    CameraManager       cameraManager;
+    Launcher            launcher(LauncherOrigin);
+    TrajectoryPredictor predictor;
+    PhysicsWorld        world;      // détruit en dernier
+    SceneObjects        scene;      // son destructeur désenregistre auprès du monde
 
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
-    InitWindow(800, 600, "Siege Lab");
+    InitWindow(1000, 700, "Siege Lab");
+
+    LevelBuilder::buildPillarCube(scene, world);
+
+    float physicsTimeBank = 0.f;    // temps écoulé pas encore simulé
 
     while (!WindowShouldClose())
     {
@@ -72,16 +83,23 @@ void Game::Run()
         cameraManager.update(inputs, deltaTime);
         launcher.aim(inputs, deltaTime);
 
-        if (IsKeyPressed(KEY_SPACE))        // Pressed = un seul tir même si Espace est maintenu
+        if (IsKeyPressed(KEY_SPACE))
             fireProjectile(scene, world, launcher.shotSettings());
 
-        world.step(deltaTime);
+        physicsTimeBank += deltaTime;
+        while (physicsTimeBank >= PhysicsTimeStep)
+        {
+            world.step(PhysicsTimeStep);
+            physicsTimeBank -= PhysicsTimeStep;
+        }
+        scene.updateAll(deltaTime);
 
         BeginDrawing();
         ClearBackground(RAYWHITE);
         BeginMode3D(cameraManager.getCamera3D());
-        DrawGrid(10, 1.f);
+        DrawGrid(20, 1.f);
         drawLauncher(launcher);
+        drawTrajectory(predictor, launcher);
         scene.drawAll();
         EndMode3D();
         drawHud(launcher);

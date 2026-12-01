@@ -17,8 +17,10 @@ InputController::InputSnapshot InputController::capture() {
 	snapshot.key_q = snapshot.keys[Q];
 	snapshot.key_s = snapshot.keys[S];
 	snapshot.key_z = snapshot.keys[Z];
+	snapshot.key_space = snapshot.keys[KEY_Space];
 	snapshot.key_1 = snapshot.keys[KEY_1];
 	snapshot.key_2 = snapshot.keys[KEY_2];
+	
 	snapshot.key_kp_add = snapshot.keys[KEY_KP_ADD];
 	snapshot.key_kp_sub = snapshot.keys[KEY_KP_SUBTRACT];
 	

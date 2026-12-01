@@ -16,6 +16,8 @@ public:
     static constexpr float PitchRate = 30.f;   // °/s
     static constexpr float SpeedRate =  5.f;   // (m/s)/s
 
+    static constexpr float BarrelLength = 2.f;   // m, du pivot à la bouche
+    
     explicit Launcher(Vector3 origin = {0.f, 0.f, 0.f});
 
     void         aim(const InputController::InputSnapshot& input, float dt);

@@ -16,6 +16,10 @@ void Projectile::initPhysics(float mass, float radius)
 
     m_sphere.body   = &m_body;
     m_sphere.radius = radius;
+    
+    m_body.setAwake(true);
+    m_body.setCanSleep(false);     
+    m_body.clearAccumulators();
 }
 
 void Projectile::fire(const ShotSettings& shot)

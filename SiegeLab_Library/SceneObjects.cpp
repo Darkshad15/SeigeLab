@@ -18,6 +18,21 @@ GameEntity* SceneObjects::get(EntityId id)
     return entity ? entity->get() : nullptr;
 }
 
+void SceneObjects::updateAll(float deltaTime)
+{
+    for (EntityId id : m_aliveIds)
+    {
+        GameEntity* entity = get(id);
+        if (entity == nullptr)
+            continue;
+
+        entity->update(deltaTime);
+        if (entity->isExpired())
+            markForRemoval(id);
+    }
+    flushRemovals();    // après la boucle : removeNow modifie m_aliveIds
+}
+
 void SceneObjects::markForRemoval(EntityId id)
 {
     m_pendingRemovals.push_back(id);

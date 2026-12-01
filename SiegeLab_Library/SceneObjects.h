@@ -35,6 +35,8 @@ public:
 
     GameEntity* get(EntityId id);              // nullptr si l'id est périmé ou invalide
 
+    void updateAll(float deltaTime);
+    
     void markForRemoval(EntityId id);          // suppression différée
     void flushRemovals();                      // désenregistre puis détruit
     void clear();
