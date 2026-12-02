@@ -7,8 +7,7 @@ class Projectile : public GameEntity {
 public:
     void fire(const ShotSettings& shot);
     void draw() override;
-    void registerPhysics(PhysicsWorld& world) override;
-    void unregisterColliders() override;
+    void registerPhysics(EntityId id, PhysicsWorld& world) override;
 
     void update(float deltaTime) override {}
     bool isExpired() const override { return false; }   // vrai = à supprimer

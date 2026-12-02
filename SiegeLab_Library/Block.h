@@ -7,8 +7,7 @@ class Block : public GameEntity {
 public:
     virtual void configurePhysics() = 0;
     void draw() override;
-    void registerPhysics(PhysicsWorld& world) override;
-    void unregisterColliders() override;
+    void registerPhysics(EntityId id, PhysicsWorld& world) override;
 
 protected:
     void initBox(float mass, cyclone::Vector3 size, cyclone::Vector3 center);
@@ -17,5 +16,4 @@ protected:
 
 private:
     cyclone::CollisionBox m_box;
-    PhysicsWorld*         m_world = nullptr;
 };

@@ -169,6 +169,7 @@
     <ClInclude Include="Game.h" />
     <ClInclude Include="InputController.h" />
     <ClInclude Include="pch.h" />
+    <ClInclude Include="PhysicsRegistration.h" />
     <ClInclude Include="PhysicsWorld.h" />
     <ClInclude Include="PillarBlock.h" />
     <ClInclude Include="Projectile.h" />

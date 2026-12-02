@@ -44,18 +44,7 @@ void Block::draw()
     rlPopMatrix();
 }
 
-void Block::registerPhysics(PhysicsWorld& world)
+void Block::registerPhysics(EntityId id, PhysicsWorld& world)
 {
-    m_world = &world;
-    world.addBody(&m_body);
-    world.addBox(&m_box);
-}
-
-void Block::unregisterColliders()
-{
-    if (m_world == nullptr)
-        return;
-    m_world->removeBox(&m_box);
-    m_world->removeBody(&m_body);
-    m_world = nullptr;
+    world.registerBox(id, m_body, m_box);
 }

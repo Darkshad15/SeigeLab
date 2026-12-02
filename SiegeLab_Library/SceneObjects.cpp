@@ -1,5 +1,5 @@
 ﻿#include "SceneObjects.h"
-
+#include "PhysicsWorld.h"
 #include <algorithm>
 
 namespace
@@ -47,21 +47,21 @@ void SceneObjects::flushRemovals()
 
 void SceneObjects::removeNow(EntityId id)
 {
-    GameEntity* entity = get(id);
-    if (entity == nullptr)
+    if (get(id) == nullptr)
         return;
 
-    entity->unregisterColliders();             // 1) désenregistrer
-    m_pool.destroy(id);                        // 2) puis détruire
+    if (m_world != nullptr)
+        m_world->unregisterObject(id);             // 1) désenregistrer
+    m_pool.destroy(id);                            // 2) puis détruire
 
     std::erase_if(m_aliveIds, [id](EntityId other) { return sameId(other, id); });
 }
 
 void SceneObjects::clear()
 {
-    for (EntityId id : m_aliveIds)
-        if (GameEntity* entity = get(id))
-            entity->unregisterColliders();     // avant toute destruction
+    if (m_world != nullptr)
+        for (EntityId id : m_aliveIds)
+            m_world->unregisterObject(id);         // avant toute destruction
 
     m_pool.clear();
     m_aliveIds.clear();

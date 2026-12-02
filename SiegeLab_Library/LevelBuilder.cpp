@@ -11,6 +11,6 @@ void LevelBuilder::buildPillarCube(SceneObjects& scene, PhysicsWorld& world)
     {
         auto* block = dynamic_cast<Block*>(scene.get(id));
         block->configurePhysics();
-        block->registerPhysics(world);
+        block->registerPhysics(id, world);
     }
 }

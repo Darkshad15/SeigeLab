@@ -33,7 +33,7 @@ namespace
 
         auto* projectile = dynamic_cast<Projectile*>(scene.get(id));
         projectile->fire(shot);
-        projectile->registerPhysics(world);
+        projectile->registerPhysics(id, world);
     }
 
     void drawLauncher(const Launcher& launcher)
@@ -57,6 +57,14 @@ namespace
         DrawText(TextFormat("Vitesse : %.1f m/s", launcher.speed()),          10, 60, 20, DARKGRAY);
         DrawText("Espace : tirer", 10, 85, 20, DARKGRAY);
     }
+
+    cyclone::CollisionPlane makeGroundPlane()
+    {
+        cyclone::CollisionPlane ground;
+        ground.direction = cyclone::Vector3(0, 1, 0);   // vecteur explicite (X/Y échangés dans la lib)
+        ground.offset = 0;
+        return ground;
+    }
 }
 
 void Game::Run()
@@ -71,6 +79,8 @@ void Game::Run()
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
     InitWindow(1000, 700, "Siege Lab");
 
+    scene.bindPhysics(&world);
+    world.registerPlane(makeGroundPlane());
     LevelBuilder::buildPillarCube(scene, world);
 
     float physicsTimeBank = 0.f;    // temps écoulé pas encore simulé

@@ -39,18 +39,7 @@ void Projectile::draw()
                (float)m_sphere.radius, BLACK);
 }
 
-void Projectile::registerPhysics(PhysicsWorld& world)
+void Projectile::registerPhysics(EntityId id, PhysicsWorld& world)
 {
-    m_world = &world;
-    world.addBody(&m_body);
-    world.addSphere(&m_sphere);
-}
-
-void Projectile::unregisterColliders()
-{
-    if (m_world == nullptr)
-        return;
-    m_world->removeSphere(&m_sphere);
-    m_world->removeBody(&m_body);
-    m_world = nullptr;
+    world.registerSphere(id, m_body, m_sphere);
 }
