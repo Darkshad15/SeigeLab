@@ -1,110 +1,135 @@
-#include "pch.h"
-#include "framework.h"
-#include "InputController.h"
-#include "CameraManager.h"
-#include "Launcher.h"
-#include "PhysicsWorld.h"
-#include "SceneObjects.h"
-#include "LevelBuilder.h"
-#include "TrajectoryPredictor.h"
-#include "StandardProjectile.h"
-#include "HeavyProjectile.h"
+#include "pch.h"   
 
-#include "Game.h"
-#include "raylib.h"
+#include "game.h"
+
+#include <cstddef>
+#include <vector>
+
+#include <raylib.h>
+
+#include "entity_id.h"
+#include "heavy_projectile.h"
+#include "level_builder.h"
+#include "projectile.h"
+#include "shot_settings.h"
+#include "standard_projectile.h"
 
 namespace
 {
-    constexpr float   PhysicsTimeStep  = 1.f / 60.f;
-    const     Vector3 LauncherOrigin   = { -8.f, 0.4f, 0.f };   // en -X, face au pilier
 
-    EntityId createProjectile(SceneObjects& scene, ProjectileKind kind)
-    {
-        if (kind == ProjectileKind::Heavy)
-            return scene.createEntity<HeavyProjectile>();
-        return scene.createEntity<StandardProjectile>();
-    }
+float kPhysicsTimeStep = 1.f / 60.f;
+// En -X, face au pilier.
+Vector3 kLauncherOrigin = {-8.f, 0.4f, 0.f};
 
-    void fireProjectile(SceneObjects& scene, PhysicsWorld& world, const ShotSettings& shot)
-    {
-        const EntityId id = createProjectile(scene, shot.projectileKind);
-        if (id.slot < 0)
-            return;                                  // scène pleine
+EntityId CreateProjectile(SceneObjects& _scene, ProjectileKind _kind)
+{
+  if (_kind == ProjectileKind::kHeavy)
+  {
+    return _scene.CreateEntity<HeavyProjectile>();
+  }
+  return _scene.CreateEntity<StandardProjectile>();
+}
 
-        auto* projectile = dynamic_cast<Projectile*>(scene.get(id));
-        projectile->fire(shot);
-        projectile->registerPhysics(world);
-    }
+void DrawLauncher(const Launcher& _launcher)
+{
+  const ShotSettings shot = _launcher.GetShotSettings();
+  DrawSphere(kLauncherOrigin, 0.4f, DARKGRAY);
+  DrawCylinderEx(kLauncherOrigin, shot.origin, 0.2f, 0.2f, 12, GRAY);
+}
 
-    void drawLauncher(const Launcher& launcher)
-    {
-        const ShotSettings shot = launcher.shotSettings();
-        DrawSphere(LauncherOrigin, 0.4f, DARKGRAY);
-        DrawCylinderEx(LauncherOrigin, shot.origin, 0.2f, 0.2f, 12, GRAY);
-    }
+void DrawTrajectory(const TrajectoryPredictor& _predictor,
+                    const Launcher& _launcher)
+{
+  const std::vector<::Vector3> path =
+      _predictor.PredictUntilFirstContact(_launcher.GetShotSettings());
+  for (std::size_t i = 1; i < path.size(); ++i)
+  {
+    DrawLine3D(path[i - 1], path[i], PURPLE);
+  }
+}
 
-    void drawTrajectory(const TrajectoryPredictor& predictor, const Launcher& launcher)
-    {
-        const std::vector<::Vector3> path = predictor.predictUntilFirstContact(launcher.shotSettings());
-        for (std::size_t i = 1; i < path.size(); ++i)
-            DrawLine3D(path[i - 1], path[i], PURPLE);
-    }
+void DrawHud(const Launcher& _launcher)
+{
+  DrawText(TextFormat("Azimut : %.0f deg", _launcher.GetYawDegrees()),
+           10, 10, 20, DARKGRAY);
+  DrawText(TextFormat("Elevation : %.0f deg", _launcher.GetPitchDegrees()),
+           10, 35, 20, DARKGRAY);
+  DrawText(TextFormat("Vitesse : %.1f m/s", _launcher.GetSpeed()),
+           10, 60, 20, DARKGRAY);
+  DrawText("Espace : tirer", 10, 85, 20, DARKGRAY);
+}
 
-    void drawHud(const Launcher& launcher)
-    {
-        DrawText(TextFormat("Azimut : %.0f deg", launcher.yawDegrees()),      10, 10, 20, DARKGRAY);
-        DrawText(TextFormat("Elevation : %.0f deg", launcher.pitchDegrees()), 10, 35, 20, DARKGRAY);
-        DrawText(TextFormat("Vitesse : %.1f m/s", launcher.speed()),          10, 60, 20, DARKGRAY);
-        DrawText("Espace : tirer", 10, 85, 20, DARKGRAY);
-    }
+}  
+
+Game::Game() : m_launcher(kLauncherOrigin), m_damage_system(&m_scene)
+{
+  m_world.SetCollisionListener(&m_damage_system);
+  LevelBuilder::BuildChainReaction(m_scene, m_world);
 }
 
 void Game::Run()
 {
-    InputController     inputController;
-    CameraManager       cameraManager;
-    Launcher            launcher(LauncherOrigin);
-    TrajectoryPredictor predictor;
-    PhysicsWorld        world;      // détruit en dernier
-    SceneObjects        scene;      // son destructeur désenregistre auprès du monde
+  SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
+  InitWindow(1000, 700, "Siege Lab");
 
-    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIGHDPI);
-    InitWindow(1000, 700, "Siege Lab");
+  while (!WindowShouldClose())
+  {
+    Update(GetFrameTime());
 
-    LevelBuilder::buildPillarCube(scene, world);
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
+    Draw();
+    EndDrawing();
+  }
 
-    float physicsTimeBank = 0.f;    // temps écoulé pas encore simulé
+  CloseWindow();
+}
 
-    while (!WindowShouldClose())
-    {
-        const float deltaTime = GetFrameTime();
+void Game::Update(float _delta_time)
+{
+  const InputController::InputSnapshot inputs = m_input_controller.Capture();
+  m_camera_manager.Update(inputs, _delta_time);
+  m_launcher.Aim(inputs, _delta_time);
 
-        InputController::InputSnapshot inputs = inputController.capture();
-        cameraManager.update(inputs, deltaTime);
-        launcher.aim(inputs, deltaTime);
+  if (IsKeyPressed(KEY_SPACE))   // un seul tir même si Espace est maintenu
+  {
+    FireProjectile();
+  }
+  StepPhysics(_delta_time);
+  m_scene.UpdateAll(_delta_time);
+}
 
-        if (IsKeyPressed(KEY_SPACE))
-            fireProjectile(scene, world, launcher.shotSettings());
+void Game::StepPhysics(float _delta_time)
+{
+  // Pas fixe : l'empilement du pilier est instable avec un pas variable.
+  m_physics_time_bank += _delta_time;
+  while (m_physics_time_bank >= kPhysicsTimeStep)
+  {
+    m_world.Step(kPhysicsTimeStep);
+    m_physics_time_bank -= kPhysicsTimeStep;
+  }
+}
 
-        physicsTimeBank += deltaTime;
-        while (physicsTimeBank >= PhysicsTimeStep)
-        {
-            world.step(PhysicsTimeStep);
-            physicsTimeBank -= PhysicsTimeStep;
-        }
-        scene.updateAll(deltaTime);
+void Game::FireProjectile()
+{
+  const ShotSettings shot = m_launcher.GetShotSettings();
+  const EntityId id = CreateProjectile(m_scene, shot.projectile_kind);
+  Projectile* projectile = static_cast<Projectile*>(m_scene.Get(id));
+  if (projectile == nullptr)   // scène pleine
+  {
+    return;
+  }
+  projectile->Fire(shot);
+  projectile->RegisterPhysics(m_world);
+}
 
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
-        BeginMode3D(cameraManager.getCamera3D());
-        DrawGrid(20, 1.f);
-        drawLauncher(launcher);
-        drawTrajectory(predictor, launcher);
-        scene.drawAll();
-        EndMode3D();
-        drawHud(launcher);
-        EndDrawing();
-    }
-
-    CloseWindow();
+void Game::Draw()
+{
+  BeginMode3D(m_camera_manager.GetCamera3D());
+  DrawGrid(20, 1.f);
+  DrawLauncher(m_launcher);
+  DrawTrajectory(m_predictor, m_launcher);
+  m_scene.DrawAll();
+  EndMode3D();
+  DrawHud(m_launcher);
 }

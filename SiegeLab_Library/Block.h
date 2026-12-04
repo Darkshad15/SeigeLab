@@ -1,21 +1,33 @@
-﻿#pragma once
-#include "GameEntity.h"
-#include "cyclone/collide_fine.h"
-#include "raylib.h"
+#pragma once
 
-class Block : public GameEntity {
-public:
-    virtual void configurePhysics() = 0;
-    void draw() override;
-    void registerPhysics(PhysicsWorld& world) override;
-    void unregisterColliders() override;
 
-protected:
-    void initBox(float mass, cyclone::Vector3 size, cyclone::Vector3 center);
+#include <cyclone/body.h>
+#include <cyclone/collide_fine.h>
+#include <raylib.h>
 
-    ::Color m_color = GRAY;
+#include "game_entity.h"
+#include "physics_world.h"
 
-private:
-    cyclone::CollisionBox m_box;
-    PhysicsWorld*         m_world = nullptr;
+class Block : public GameEntity
+{
+ public:
+  virtual void ConfigurePhysics() = 0;
+  void         Draw() override;
+  void         RegisterPhysics(PhysicsWorld& _world) override;
+  void         UnregisterColliders() override;
+
+ protected:
+  void InitBox(float _mass, const cyclone::Vector3& _size,
+               const cyclone::Vector3& _center);
+
+  ::Color m_color = GRAY;
+
+ private:
+  void SetFixedMass();
+  void SetSolidBoxMass(float _mass, const cyclone::Vector3& _size);
+  void ResetBodyState(const cyclone::Vector3& _center, float _gravity);
+
+  cyclone::CollisionBox m_box;
+  PhysicsWorld*         m_world = nullptr;
 };
+

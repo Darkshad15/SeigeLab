@@ -1,61 +1,100 @@
-﻿#include "Block.h"
-#include "PhysicsWorld.h"
-#include "rlgl.h"
+#include "block.h"
 
-void Block::initBox(float mass, cyclone::Vector3 size, cyclone::Vector3 center)
+#include <raylib.h>
+#include <rlgl.h>
+
+namespace
 {
-    const float factor = mass / 12.f;             // boîte pleine : m/12 · (a² + b²)
-    cyclone::Matrix3 tensor;
-    tensor.setDiagonal(factor * (size.y * size.y + size.z * size.z),
-                       factor * (size.x * size.x + size.z * size.z),
-                       factor * (size.x * size.x + size.y * size.y));
 
-    m_body.setMass(mass);
-    m_body.setInertiaTensor(tensor);
-    m_body.setDamping(0.98f, 0.85f);
-    m_body.setAcceleration(cyclone::Vector3(0, -9.81f, 0));
-    m_body.setPosition(center);
-    m_body.setOrientation(cyclone::Quaternion(1, 0, 0, 0));
-    m_body.setVelocity(0, 0, 0);
-    m_body.setRotation(0, 0, 0);
-    m_body.setAwake(true);
-    m_body.setCanSleep(false);
-    m_body.clearAccumulators();
-    m_body.calculateDerivedData();
+float kLinearDamping = 0.98f;
+float kAngularDamping = 0.85f;
 
-    m_box.body     = &m_body;
-    m_box.halfSize = size * 0.5f;
+}  
+
+void Block::InitBox(float _mass, const cyclone::Vector3& _size,
+                    const cyclone::Vector3& _center)
+{
+  const bool is_fixed = _mass <= 0.f;
+  if (is_fixed)
+  {
+    SetFixedMass();
+  }
+  else
+  {
+    SetSolidBoxMass(_mass, _size);
+  }
+  // Sans gravité : integrate() ferait tomber un corps de masse infinie.
+  ResetBodyState(_center, is_fixed ? 0.f : PhysicsWorld::kGravity);
+
+  m_box.body = &m_body;
+  m_box.halfSize = _size * 0.5f;
 }
 
-void Block::draw()
+void Block::SetFixedMass()
 {
-    float glMatrix[16];
-    m_body.getGLTransform(glMatrix);              // position + rotation du corps
-
-    const ::Vector3 origin = { 0.f, 0.f, 0.f };
-    const float width  = (float)m_box.halfSize.x * 2.f;
-    const float height = (float)m_box.halfSize.y * 2.f;
-    const float depth  = (float)m_box.halfSize.z * 2.f;
-
-    rlPushMatrix();
-    rlMultMatrixf(glMatrix);
-    DrawCube(origin, width, height, depth, m_color);
-    DrawCubeWires(origin, width, height, depth, BLACK);
-    rlPopMatrix();
+  cyclone::Matrix3 zero_inertia;
+  zero_inertia.setDiagonal(0, 0, 0);
+  m_body.setInverseMass(0);
+  m_body.setInverseInertiaTensor(zero_inertia);
 }
 
-void Block::registerPhysics(PhysicsWorld& world)
+void Block::SetSolidBoxMass(float _mass, const cyclone::Vector3& _size)
 {
-    m_world = &world;
-    world.addBody(&m_body);
-    world.addBox(&m_box);
+  const float factor = _mass / 12.f;   // boîte pleine : m/12 * (a² + b²)
+  cyclone::Matrix3 tensor;
+  tensor.setDiagonal(factor * (_size.y * _size.y + _size.z * _size.z),
+                     factor * (_size.x * _size.x + _size.z * _size.z),
+                     factor * (_size.x * _size.x + _size.y * _size.y));
+  m_body.setMass(_mass);
+  m_body.setInertiaTensor(tensor);
 }
 
-void Block::unregisterColliders()
+void Block::ResetBodyState(const cyclone::Vector3& _center, float _gravity)
 {
-    if (m_world == nullptr)
-        return;
-    m_world->removeBox(&m_box);
-    m_world->removeBody(&m_body);
-    m_world = nullptr;
+  m_body.setDamping(kLinearDamping, kAngularDamping);
+  m_body.setAcceleration(cyclone::Vector3(0, _gravity, 0));
+  m_body.setPosition(_center);
+  m_body.setOrientation(cyclone::Quaternion(1, 0, 0, 0));
+  m_body.setVelocity(0, 0, 0);
+  m_body.setRotation(0, 0, 0);
+  m_body.setAwake(true);
+  m_body.setCanSleep(false);
+  m_body.clearAccumulators();
+  m_body.calculateDerivedData();
+}
+
+void Block::Draw()
+{
+  float gl_matrix[16] = {};
+  m_body.getGLTransform(gl_matrix);   // position + rotation du corps
+
+  const cyclone::Vector3 size = m_box.halfSize * 2.f;
+  const ::Vector3 origin = {0.f, 0.f, 0.f};
+  const float width = static_cast<float>(size.x);
+  const float height = static_cast<float>(size.y);
+  const float depth = static_cast<float>(size.z);
+
+  rlPushMatrix();
+  rlMultMatrixf(gl_matrix);
+  DrawCube(origin, width, height, depth, m_color);
+  DrawCubeWires(origin, width, height, depth, BLACK);
+  rlPopMatrix();
+}
+
+void Block::RegisterPhysics(PhysicsWorld& _world)
+{
+  m_world = &_world;
+  _world.AddBody(&m_body, GetId());
+  _world.AddBox(&m_box);
+}
+
+void Block::UnregisterColliders()
+{
+  if (m_world == nullptr)
+  {
+    return;
+  }
+  m_world->RemoveBox(&m_box);
+  m_world->RemoveBody(&m_body);
+  m_world = nullptr;
 }

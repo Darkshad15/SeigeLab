@@ -1,27 +1,35 @@
-﻿#pragma once
-#include "GameEntity.h"
-#include "ShotSettings.h"
-#include "cyclone/collide_fine.h"
+#pragma once
 
-class Projectile : public GameEntity {
-public:
-    void fire(const ShotSettings& shot);
-    void draw() override;
-    void registerPhysics(PhysicsWorld& world) override;
-    void unregisterColliders() override;
+#include <cyclone/collide_fine.h>
 
-    void update(float deltaTime) override {}
-    bool isExpired() const override { return false; }   // vrai = à supprimer
+#include "game_entity.h"
+#include "physics_world.h"
+#include "shot_settings.h"
 
-protected:
-    virtual void configurePhysics() = 0;                  // appelle initPhysics(masse, rayon)
-    void initPhysics(float mass, float radius);
+class Projectile : public GameEntity
+{
+ public:
+  void Fire(const ShotSettings& _shot);
+  void Draw() override;
+  void RegisterPhysics(PhysicsWorld& _world) override;
+  void UnregisterColliders() override;
 
-private:
-    
-    static constexpr float LifetimeSeconds = 5.f;
-    float m_secondsAlive = 0.f;
-    
-    cyclone::CollisionSphere m_sphere;
-    PhysicsWorld*            m_world = nullptr;
+  void Update(float _delta_time) override { m_seconds_alive += _delta_time; }
+  bool IsExpired() const override
+  {
+    return m_seconds_alive >= kLifetimeSeconds;
+  }
+
+ protected:
+  virtual void ConfigurePhysics() = 0;   // appelle InitPhysics(masse, rayon)
+  void         InitPhysics(float _mass, float _radius);
+
+ private:
+  static constexpr float kLifetimeSeconds = 5.f;
+
+  float                    m_seconds_alive = 0.f;
+  cyclone::CollisionSphere m_sphere;
+  PhysicsWorld*            m_world = nullptr;
 };
+
+

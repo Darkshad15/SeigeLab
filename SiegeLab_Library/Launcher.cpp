@@ -1,50 +1,67 @@
-#include "Launcher.h"
+#include "launcher.h"
 
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
-
 namespace
 {
-    constexpr float degToRad(float deg) { return deg * std::numbers::pi_v<float> / 180.f; }
+  
+  float DegToRad(float _degrees)
+{
+  return _degrees * std::numbers::pi_v<float> / 180.f;
 }
 
-Launcher::Launcher(Vector3 origin) : m_origin(origin) {}
-
-void Launcher::aim(const InputController::InputSnapshot& input, float dt)
+// touche positive - touche négative : -1, 0 ou +1
+float Axis(bool _positive, bool _negative)
 {
-    // touche positive - touche négative : -1, 0 ou +1
-    const auto axis = [](bool positive, bool negative)
-    {
-        return (positive ? 1.f : 0.f) - (negative ? 1.f : 0.f);
-    };
-
-    m_yaw   = std::clamp(m_yaw   + axis(input.key_q, input.key_d) * YawRate   * dt, YawMin,   YawMax);
-    m_pitch = std::clamp(m_pitch + axis(input.key_z, input.key_s) * PitchRate * dt, PitchMin, PitchMax);
-    m_speed = std::clamp(m_speed + axis(input.key_a, input.key_e) * SpeedRate * dt, SpeedMin, SpeedMax);
-
-    if (input.key_1) m_kind = ProjectileKind::Standard;
-    if (input.key_2) m_kind = ProjectileKind::Heavy;      // 1 et 2 ensemble : 2 l'emporte
+  return (_positive ? 1.f : 0.f) - (_negative ? 1.f : 0.f);
 }
 
-ShotSettings Launcher::shotSettings() const
+}  // namespace
+
+Launcher::Launcher(Vector3 _origin) : m_origin(_origin)
 {
-    const float yaw   = degToRad(m_yaw);
-    const float pitch = degToRad(m_pitch);
+}
 
+void Launcher::Aim(const InputController::InputSnapshot& _input,
+                   float _delta_time)
+{
+  const float yaw_delta = Axis(_input.key_d, _input.key_q) * kYawRate;
+  const float pitch_delta = Axis(_input.key_z, _input.key_s) * kPitchRate;
+  const float speed_delta = Axis(_input.key_e, _input.key_a) * kSpeedRate;
 
-    ShotSettings s;
-    s.direction = { std::cos(pitch) * std::cos(yaw),
-                    std::sin(pitch),
-                    std::cos(pitch) * std::sin(yaw) };
+  m_yaw = std::clamp(m_yaw + yaw_delta * _delta_time, kYawMin, kYawMax);
+  m_pitch = std::clamp(m_pitch + pitch_delta * _delta_time,
+                       kPitchMin, kPitchMax);
+  m_speed = std::clamp(m_speed + speed_delta * _delta_time,
+                       kSpeedMin, kSpeedMax);
 
-    // Le boulet sort de la bouche du canon, pas du pivot.
-    s.origin = { m_origin.x + s.direction.x * BarrelLength,
-                 m_origin.y + s.direction.y * BarrelLength,
-                 m_origin.z + s.direction.z * BarrelLength };
+  if (_input.key_1)
+  {
+    m_kind = ProjectileKind::kStandard;
+  }
+  if (_input.key_2)   // 1 et 2 ensemble : 2 l'emporte
+  {
+    m_kind = ProjectileKind::kHeavy;
+  }
+}
 
-    s.speed          = m_speed;
-    s.projectileKind = m_kind;
-    return s;
+ShotSettings Launcher::GetShotSettings() const
+{
+  const float yaw = DegToRad(m_yaw);
+  const float pitch = DegToRad(m_pitch);
+
+  ShotSettings shot;
+  shot.direction = {std::cos(pitch) * std::cos(yaw), std::sin(pitch),
+                    std::cos(pitch) * std::sin(yaw)};
+
+  // Le boulet sort de la bouche du canon, pas du pivot.
+  shot.origin = {m_origin.x + shot.direction.x * kBarrelLength,
+                 m_origin.y + shot.direction.y * kBarrelLength,
+                 m_origin.z + shot.direction.z * kBarrelLength};
+
+  shot.speed = m_speed;
+  shot.projectile_kind = m_kind;
+  return shot;
 }
